@@ -1,0 +1,10 @@
+/** Librería de componentes (agente 03-ui). Las pantallas importan SOLO desde aquí. */
+export { Boton } from './Boton'
+export { CampoTexto, AreaTexto, Selector } from './Campos'
+export { Tarjeta } from './Tarjeta'
+export { Modal } from './Modal'
+export { Icono } from './Icono'
+export { BarraPorcentaje, AnilloPorcentaje } from './Porcentaje'
+export { InsigniaRiesgo, AvisoEvaluacion, ListaFactores } from './Riesgo'
+export { Cargando, Esqueleto, EstadoVacio, EstadoError, Aviso } from './Estados'
+export { cn, ESTILO_RIESGO, estiloPorPorcentaje } from './estilos'

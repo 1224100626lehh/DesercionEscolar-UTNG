@@ -4,7 +4,16 @@ import { ErrorValidacion } from './errores'
  * Reglas de campos de cada formulario. De aquí salen la validación de los casos de uso
  * y los atributos de los controles de la interfaz (required, min, max, maxLength...).
  */
-export type TipoCampo = 'texto' | 'correo' | 'contrasena' | 'area_texto' | 'entero' | 'decimal' | 'porcentaje' | 'seleccion'
+export type TipoCampo =
+  | 'texto'
+  | 'correo'
+  | 'contrasena'
+  | 'area_texto'
+  | 'entero'
+  | 'decimal'
+  | 'porcentaje'
+  | 'seleccion'
+  | 'fecha'
 
 export interface ReglaCampo {
   tipo: TipoCampo
@@ -15,6 +24,10 @@ export interface ReglaCampo {
   minimo?: number
   maximo?: number
   opciones?: readonly string[]
+  /** El texto no puede contener dígitos (nombres propios). */
+  sinNumeros?: boolean
+  /** El texto solo puede contener dígitos (número de control). */
+  soloDigitos?: boolean
 }
 
 export type ReglasFormulario = Record<string, ReglaCampo>
@@ -38,6 +51,16 @@ export function validarCampo(regla: ReglaCampo, valorCrudo: unknown): string | n
 
   if (regla.tipo === 'correo' && !CORREO.test(String(valor))) return 'Escribe un correo válido.'
 
+  if (regla.tipo === 'fecha') {
+    const textoFecha = String(valor).slice(0, 10)
+    const fecha = new Date(`${textoFecha}T00:00:00`)
+    if (Number.isNaN(fecha.getTime())) return 'Escribe una fecha válida.'
+    const finDeHoy = new Date()
+    finDeHoy.setHours(23, 59, 59, 999)
+    if (fecha > finDeHoy) return 'La fecha no puede ser futura.'
+    return null
+  }
+
   const numerico = regla.tipo === 'entero' || regla.tipo === 'decimal' || regla.tipo === 'porcentaje'
   if (numerico) {
     const n = typeof valor === 'number' ? valor : Number(valor)
@@ -52,6 +75,8 @@ export function validarCampo(regla: ReglaCampo, valorCrudo: unknown): string | n
   }
 
   const texto = String(valor)
+  if (regla.sinNumeros && /\d/.test(texto)) return 'Este campo no debe incluir números.'
+  if (regla.soloDigitos && !/^\d+$/.test(texto)) return 'Solo debe incluir números.'
   if (regla.longitudMinima !== undefined && texto.length < regla.longitudMinima)
     return `Escribe al menos ${regla.longitudMinima} caracteres.`
   if (regla.longitudMaxima !== undefined && texto.length > regla.longitudMaxima)
@@ -88,7 +113,55 @@ export const REGLAS_REGISTRO_SEMANAL = {
 
 export const TIPOS_INTERVENCION = ['Entrevista', 'Canalización', 'Asesoría académica', 'Seguimiento', 'Otro'] as const
 
+export const ESTADOS_INTERVENCION = ['Pendiente', 'En seguimiento', 'Cerrada'] as const
+
 export const REGLAS_INTERVENCION = {
   tipo: { tipo: 'seleccion', etiqueta: 'Tipo de intervención', obligatorio: true, opciones: TIPOS_INTERVENCION },
   nota: { tipo: 'area_texto', etiqueta: 'Nota del tutor', obligatorio: true, longitudMinima: 10, longitudMaxima: 1000 },
+  fecha: { tipo: 'fecha', etiqueta: 'Fecha', obligatorio: true },
+  estado: { tipo: 'seleccion', etiqueta: 'Estado', obligatorio: true, opciones: ESTADOS_INTERVENCION },
+} as const satisfies ReglasFormulario
+
+export const REGLAS_ESTUDIANTE = {
+  nombres: {
+    tipo: 'texto',
+    etiqueta: 'Nombre(s)',
+    obligatorio: true,
+    longitudMinima: 2,
+    longitudMaxima: 80,
+    sinNumeros: true,
+  },
+  apellidos: {
+    tipo: 'texto',
+    etiqueta: 'Apellidos',
+    obligatorio: true,
+    longitudMinima: 2,
+    longitudMaxima: 80,
+    sinNumeros: true,
+  },
+  matricula: {
+    tipo: 'texto',
+    etiqueta: 'Número de control',
+    obligatorio: true,
+    longitudMinima: 5,
+    longitudMaxima: 20,
+    soloDigitos: true,
+  },
+  correo: { tipo: 'correo', etiqueta: 'Correo institucional', obligatorio: true, longitudMaxima: 120 },
+  cuatrimestre: { tipo: 'seleccion', etiqueta: 'Cuatrimestre', obligatorio: true, opciones: ['1', '2', '3'] },
+  grupo: { tipo: 'texto', etiqueta: 'Grupo', obligatorio: true, longitudMinima: 2, longitudMaxima: 10 },
+  tutorId: { tipo: 'seleccion', etiqueta: 'Tutor asignado', obligatorio: true },
+} as const satisfies ReglasFormulario
+
+export const REGLAS_TUTOR = {
+  nombre: {
+    tipo: 'texto',
+    etiqueta: 'Nombre completo',
+    obligatorio: true,
+    longitudMinima: 2,
+    longitudMaxima: 120,
+    sinNumeros: true,
+  },
+  correo: { tipo: 'correo', etiqueta: 'Correo institucional', obligatorio: true, longitudMaxima: 120 },
+  contrasena: { tipo: 'contrasena', etiqueta: 'Contraseña inicial', obligatorio: true, longitudMinima: 8, longitudMaxima: 64 },
 } as const satisfies ReglasFormulario

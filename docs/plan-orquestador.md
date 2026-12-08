@@ -35,11 +35,11 @@ Todas las constantes viven en `src/dominio/reglas.ts`. Ningún otro archivo escr
 |---|---|---|---|
 | 1 | `02-arquitecto` | Equipo | ✅ Entregado (ver `docs/contratos.md`) |
 | 2 | `03-ui` | **Gómez Mejía Alma Janet** | ✅ Entregado (catálogo en `src/presentacion/ui/Catalogo.tsx`) |
-| 2 | `08-motor-ia` | Por asignar | ⏳ En paralelo con UI |
-| 3 | `04-autenticacion` | Por asignar | Bloqueada hasta cerrar fase 2 |
-| 3 | `06-navegacion` | Por asignar | Bloqueada hasta cerrar fase 2 |
-| 3 | `05-crud` (seguimiento) | Por asignar | Bloqueada hasta cerrar fase 2 |
-| 4 | `07-qa` | Por asignar | Al final |
+| 2 | `08-motor-ia` | Orquestador (ejecuta) | ✅ Entregado (`src/infraestructura/motor-ia/motor-riesgo.ts`) |
+| 3 | `04-autenticacion` | Orquestador (ejecuta) | ✅ Entregado (`src/presentacion/auth/**`) |
+| 3 | `06-navegacion` | Orquestador (ejecuta) | ✅ Entregado (`src/App.tsx`, `layouts/**`, `paginas/**`) |
+| 3 | `05-crud` (seguimiento) | Orquestador (ejecuta) | ✅ Entregado (`src/presentacion/seguimiento/**`) |
+| 4 | `07-qa` | Orquestador (ejecuta) | ✅ Veredicto en `docs/qa-reporte.md` |
 
 ## 3. Territorios de archivos
 
@@ -68,6 +68,10 @@ Publicados por el Arquitecto en `docs/contratos.md`. Resumen:
 ## 5. Criterios para pasar de fase
 
 - [x] Fase 1 compila sin errores.
-- [ ] Cada agente entregó su reporte final sin modificar archivos fuera de su territorio.
-- [ ] Los contratos publicados coinciden con lo implementado.
-- [ ] Las pantallas nuevas cumplen el estándar de calidad visual, porcentual y ético del Caso C.
+- [x] Cada agente entregó su reporte final sin modificar archivos fuera de su territorio.
+- [x] Los contratos publicados coinciden con lo implementado.
+- [x] Las pantallas nuevas cumplen el estándar de calidad visual, porcentual y ético del Caso C.
+
+> Cierre: las fases 2 (Motor IA), 3 (auth + navegación + seguimiento) y 4 (QA) se
+> ejecutaron completas; el detalle de contratos ampliados está en `docs/contratos.md`
+> y el veredicto de QA en `docs/qa-reporte.md`.

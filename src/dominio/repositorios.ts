@@ -19,11 +19,16 @@ export interface RepositorioTutores {
   obtener(id: string): Promise<Tutor> // ErrorNoEncontrado
   /** Devuelve el tutor (y el token en modo API) si coinciden. ErrorCredenciales si no. */
   verificarCredenciales(correo: string, contrasena: string): Promise<{ tutor: Tutor; token?: string }>
+  guardar(datos: Omit<Tutor, 'id'> & { contrasena: string }): Promise<Tutor>
+  actualizar(id: string, cambios: Partial<Omit<Tutor, 'id'>>): Promise<Tutor> // ErrorNoEncontrado
 }
 
 export interface RepositorioEstudiantes {
-  listar(filtro?: { tutorId?: string; cuatrimestre?: number }): Promise<Estudiante[]>
+  /** Por defecto solo estudiantes activos; con `incluirInactivos`, también los desactivados. */
+  listar(filtro?: { tutorId?: string; cuatrimestre?: number; incluirInactivos?: boolean }): Promise<Estudiante[]>
   obtener(id: string): Promise<Estudiante> // ErrorNoEncontrado
+  guardar(datos: Omit<Estudiante, 'id'>): Promise<Estudiante>
+  actualizar(id: string, cambios: Partial<Omit<Estudiante, 'id'>>): Promise<Estudiante> // ErrorNoEncontrado
 }
 
 export interface RepositorioRegistros {
@@ -45,9 +50,12 @@ export interface RepositorioBitacora {
 }
 
 export interface RepositorioIntervenciones {
+  listar(filtro?: { tutorId?: string; estudianteId?: string }): Promise<Intervencion[]>
   listarPorAlerta(alertaId: string): Promise<Intervencion[]>
   listarPorEstudiante(estudianteId: string): Promise<Intervencion[]>
-  guardar(intervencion: Omit<Intervencion, 'id' | 'fecha'>): Promise<Intervencion>
+  obtener(id: string): Promise<Intervencion> // ErrorNoEncontrado
+  guardar(intervencion: Omit<Intervencion, 'id'>): Promise<Intervencion>
+  actualizar(id: string, cambios: Partial<Omit<Intervencion, 'id'>>): Promise<Intervencion> // ErrorNoEncontrado
 }
 
 export interface RepositorioSesion {

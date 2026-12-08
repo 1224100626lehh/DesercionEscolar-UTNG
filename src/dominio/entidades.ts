@@ -20,6 +20,8 @@ export interface Tutor {
   nombre: string
   correo: string
   rol: Rol
+  /** Un tutor desactivado no puede iniciar sesión (la asignación se conserva). */
+  activo: boolean
 }
 
 export function normalizarTutor(d: Partial<Tutor>): Tutor {
@@ -28,27 +30,40 @@ export function normalizarTutor(d: Partial<Tutor>): Tutor {
     nombre: texto(d.nombre),
     correo: texto(d.correo).toLowerCase(),
     rol: d.rol === 'coordinador' ? 'coordinador' : 'tutor',
+    activo: d.activo !== false,
   }
 }
 
 // ---------- Estudiante ----------
 export interface Estudiante {
   id: string
+  /** Número de control. Único e inmutable tras la creación. */
   matricula: string
+  /** Nombre(s) + apellidos (nombre completo para mostrar). */
   nombre: string
+  apellidos: string
+  /** Correo institucional. Único. */
+  correo: string
   cuatrimestre: 1 | 2 | 3
   grupo: string
   tutorId: string
+  /** "Eliminar" es desactivar: se conserva el historial para trazabilidad. */
+  activo: boolean
 }
 
 export function normalizarEstudiante(d: Partial<Estudiante>): Estudiante {
+  const nombre = texto(d.nombre)
+  const apellidos = texto(d.apellidos) || nombre.split(/\s+/).slice(-2).join(' ')
   return {
     id: texto(d.id),
     matricula: texto(d.matricula),
-    nombre: texto(d.nombre),
+    nombre,
+    apellidos,
+    correo: texto(d.correo).toLowerCase(),
     cuatrimestre: entero(d.cuatrimestre, 1, 3) as 1 | 2 | 3,
     grupo: texto(d.grupo).toUpperCase(),
     tutorId: texto(d.tutorId),
+    activo: d.activo !== false,
   }
 }
 
@@ -140,7 +155,16 @@ export function normalizarAlerta(d: Partial<Alerta>): Alerta {
 }
 
 // ---------- Bitácora de trazabilidad (RF4) ----------
-export type AccionBitacora = 'alerta_generada' | 'alerta_consultada' | 'intervencion_registrada' | 'registro_capturado' | 'inicio_sesion'
+export type AccionBitacora =
+  | 'alerta_generada'
+  | 'alerta_consultada'
+  | 'intervencion_registrada'
+  | 'registro_capturado'
+  | 'inicio_sesion'
+  | 'cierre_sesion'
+  | 'estudiante_registrado'
+  | 'estudiante_actualizado'
+  | 'estudiante_desactivado'
 
 export interface EntradaBitacora {
   id: string
@@ -166,13 +190,31 @@ export function normalizarEntradaBitacora(d: Partial<EntradaBitacora>): EntradaB
 }
 
 // ---------- Intervención del tutor ----------
+export type EstadoIntervencion = 'pendiente' | 'en_seguimiento' | 'cerrada'
+
+export const ETIQUETA_ESTADO_INTERVENCION: Record<EstadoIntervencion, string> = {
+  pendiente: 'Pendiente',
+  en_seguimiento: 'En seguimiento',
+  cerrada: 'Cerrada',
+}
+
+/** Acepta el código interno o su etiqueta visible ("En seguimiento"). */
+export function normalizarEstadoIntervencion(valor: unknown): EstadoIntervencion {
+  const v = texto(valor as string | undefined).toLowerCase()
+  if (v === 'en_seguimiento' || v === 'en seguimiento') return 'en_seguimiento'
+  if (v === 'cerrada' || v === 'cerrado') return 'cerrada'
+  return 'pendiente'
+}
+
 export interface Intervencion {
   id: string
+  /** Vacío cuando la intervención no está ligada a una alerta. */
   alertaId: string
   estudianteId: string
   tutorId: string
   tipo: string
   nota: string
+  estado: EstadoIntervencion
   fecha: string
 }
 
@@ -184,6 +226,7 @@ export function normalizarIntervencion(d: Partial<Intervencion>): Intervencion {
     tutorId: texto(d.tutorId),
     tipo: texto(d.tipo),
     nota: texto(d.nota),
+    estado: normalizarEstadoIntervencion(d.estado),
     fecha: texto(d.fecha) || new Date().toISOString(),
   }
 }
@@ -192,6 +235,8 @@ export function normalizarIntervencion(d: Partial<Intervencion>): Intervencion {
 export interface Sesion {
   tutor: Tutor
   iniciada: string
+  /** Caducidad de la sesión (ISO). Al vencer se vuelve al login con aviso. */
+  expira?: string
   /** Solo en modo API: JWT emitido por el backend. */
   token?: string
 }

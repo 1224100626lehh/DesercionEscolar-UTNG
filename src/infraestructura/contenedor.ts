@@ -1,8 +1,8 @@
 import { crearCasosUso, type Dependencias } from '../aplicacion/casos-uso'
-import { ErrorNegocio } from '../dominio/errores'
 import type { MotorRiesgo } from '../dominio/motor-riesgo'
 import * as api from './api/repositorios-api'
 import * as local from './local/repositorios-locales'
+import { motorRiesgo } from './motor-ia/motor-riesgo'
 
 /**
  * Punto único donde se arman las dependencias.
@@ -10,17 +10,8 @@ import * as local from './local/repositorios-locales'
  * - Con `VITE_API_URL`: API real del backend, sin cambiar ninguna pantalla.
  */
 
-/**
- * Marcador hasta que el agente 08-motor-ia publique su implementación en
- * `src/infraestructura/motor-ia/` y se conecte aquí con `registrarMotor`.
- */
-const motorPendiente: MotorRiesgo = {
-  evaluar() {
-    throw new ErrorNegocio('El motor de riesgo aún no está disponible (agente 08-motor-ia).', 'MOTOR_PENDIENTE')
-  },
-}
-
-let motorActual: MotorRiesgo = motorPendiente
+/** Motor IA publicado por el agente 08-motor-ia (`src/infraestructura/motor-ia/`). */
+let motorActual: MotorRiesgo = motorRiesgo
 const motor: MotorRiesgo = { evaluar: (registro) => motorActual.evaluar(registro) }
 
 export function registrarMotor(nuevo: MotorRiesgo): void {

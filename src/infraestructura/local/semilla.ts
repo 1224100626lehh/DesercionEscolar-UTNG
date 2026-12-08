@@ -1,4 +1,6 @@
-import type { Estudiante, RegistroSemanal, Tutor } from '../../dominio/entidades'
+import type { Alerta, EntradaBitacora, Estudiante, RegistroSemanal, Tutor } from '../../dominio/entidades'
+import { UMBRAL_DERECHO_EVALUACION } from '../../dominio/reglas'
+import { motorRiesgo } from '../motor-ia/motor-riesgo'
 import { escribir, hashContrasena, leer } from './almacen'
 
 /**
@@ -6,12 +8,13 @@ import { escribir, hashContrasena, leer } from './almacen'
  * (solo para la demo local; no es una credencial real).
  */
 export const CONTRASENA_DEMO = 'Tutor2026!'
-const VERSION_SEMILLA = 1
+// v2: estudiantes con apellidos/correo/activo y alertas+bitácora generadas por el Motor IA.
+const VERSION_SEMILLA = 2
 
 export const TUTORES_SEMILLA: Tutor[] = [
-  { id: 'tut_01', nombre: 'Mtra. Laura Ramírez', correo: 'laura.ramirez@utng.edu.mx', rol: 'tutor' },
-  { id: 'tut_02', nombre: 'Mtro. Carlos Mendoza', correo: 'carlos.mendoza@utng.edu.mx', rol: 'tutor' },
-  { id: 'coo_01', nombre: 'Dra. Patricia Vega', correo: 'coordinacion@utng.edu.mx', rol: 'coordinador' },
+  { id: 'tut_01', nombre: 'Mtra. Laura Ramírez', correo: 'laura.ramirez@utng.edu.mx', rol: 'tutor', activo: true },
+  { id: 'tut_02', nombre: 'Mtro. Carlos Mendoza', correo: 'carlos.mendoza@utng.edu.mx', rol: 'tutor', activo: true },
+  { id: 'coo_01', nombre: 'Dra. Patricia Vega', correo: 'coordinacion@utng.edu.mx', rol: 'coordinador', activo: true },
 ]
 
 const nombres = [
@@ -29,14 +32,20 @@ const nombres = [
   ['Luis Aguilar Ponce', 3, 'GTI132', 'tut_02'],
 ] as const
 
-export const ESTUDIANTES_SEMILLA: Estudiante[] = nombres.map(([nombre, cuatrimestre, grupo, tutorId], i) => ({
-  id: `est_${String(i + 1).padStart(2, '0')}`,
-  matricula: `12241${String(i + 1).padStart(5, '0')}`,
-  nombre,
-  cuatrimestre,
-  grupo,
-  tutorId,
-}))
+export const ESTUDIANTES_SEMILLA: Estudiante[] = nombres.map(([nombre, cuatrimestre, grupo, tutorId], i) => {
+  const matricula = `12241${String(i + 1).padStart(5, '0')}`
+  return {
+    id: `est_${String(i + 1).padStart(2, '0')}`,
+    matricula,
+    nombre,
+    apellidos: nombre.split(/\s+/).slice(-2).join(' '),
+    correo: `${matricula}@utng.edu.mx`,
+    cuatrimestre,
+    grupo,
+    tutorId,
+    activo: true,
+  }
+})
 
 /** Perfiles variados (sin datos de origen socioeconómico, ver Riesgo 2 del informe). */
 type Perfil = [asistencia: number, entregas: number, parcial: number, reprobados: number, sinEntregar: number]
@@ -63,6 +72,51 @@ export const REGISTROS_SEMILLA: RegistroSemanal[] = ESTUDIANTES_SEMILLA.flatMap(
   })),
 )
 
+/** Alertas y bitácora iniciales: las genera el Motor IA sobre los registros semilla. */
+export const ALERTAS_SEMILLA: Alerta[] = []
+export const BITACORA_SEMILLA: EntradaBitacora[] = []
+
+for (const registro of REGISTROS_SEMILLA) {
+  const resultado = motorRiesgo.evaluar(registro)
+  if (!resultado.generaAlerta) continue
+  const estudiante = ESTUDIANTES_SEMILLA.find((e) => e.id === registro.estudianteId)
+  if (!estudiante) continue
+  const alertaId = `ale_${registro.estudianteId}_s${registro.semana}`
+  ALERTAS_SEMILLA.push({
+    id: alertaId,
+    estudianteId: registro.estudianteId,
+    tutorId: estudiante.tutorId,
+    semana: registro.semana,
+    porcentaje: resultado.porcentaje,
+    nivel: resultado.nivel,
+    derechoEvaluacion: resultado.derechoEvaluacion,
+    logica: resultado.logica,
+    factores: resultado.factores,
+    estado: 'nueva',
+    versionModelo: resultado.versionModelo,
+    fecha: registro.fecha,
+  })
+  BITACORA_SEMILLA.push({
+    id: `bit_${alertaId}`,
+    fecha: registro.fecha,
+    tutorId: estudiante.id === registro.estudianteId ? estudiante.tutorId : '',
+    accion: 'alerta_generada',
+    estudianteId: registro.estudianteId,
+    alertaId,
+    detalle: {
+      semana: registro.semana,
+      asistencia: registro.asistencia,
+      entregas: registro.entregas,
+      promedioParcial: registro.promedioParcial,
+      porcentaje: resultado.porcentaje,
+      nivel: resultado.nivel,
+      G: resultado.logica.G,
+      umbralDerechoEvaluacion: UMBRAL_DERECHO_EVALUACION,
+      versionModelo: resultado.versionModelo,
+    },
+  })
+}
+
 export interface Credencial {
   tutorId: string
   correo: string
@@ -80,8 +134,8 @@ export function asegurarSemilla(): Promise<void> {
     escribir<Credencial[]>('credenciales', TUTORES_SEMILLA.map((t) => ({ tutorId: t.id, correo: t.correo, hash })))
     escribir('estudiantes', ESTUDIANTES_SEMILLA)
     escribir('registros', REGISTROS_SEMILLA)
-    escribir('alertas', [])
-    escribir('bitacora', [])
+    escribir('alertas', ALERTAS_SEMILLA)
+    escribir('bitacora', BITACORA_SEMILLA)
     escribir('intervenciones', [])
     escribir('semilla', VERSION_SEMILLA)
   })()

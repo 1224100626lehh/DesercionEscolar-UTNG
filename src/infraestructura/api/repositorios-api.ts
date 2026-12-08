@@ -56,6 +56,8 @@ const qs = (filtro?: Record<string, unknown>) => {
 }
 const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) })
 
+const patch = (body: unknown): RequestInit => ({ method: 'PATCH', body: JSON.stringify(body) })
+
 export const tutoresApi: RepositorioTutores = {
   listar: async () => (await http<unknown[]>('/tutores')).map((t) => normalizarTutor(t as object)),
   obtener: async (id) => normalizarTutor(await http(`/tutores/${id}`)),
@@ -63,11 +65,16 @@ export const tutoresApi: RepositorioTutores = {
     const r = await http<{ tutor: object; token: string }>('/auth/login', post({ correo, contrasena }))
     return { tutor: normalizarTutor(r.tutor), token: r.token }
   },
+  guardar: async (datos) => normalizarTutor(await http('/tutores', post(datos))),
+  actualizar: async (id, cambios) => normalizarTutor(await http(`/tutores/${id}`, patch(cambios))),
 }
 
 export const estudiantesApi: RepositorioEstudiantes = {
   listar: async (f) => (await http<object[]>(`/estudiantes${qs(f)}`)).map(normalizarEstudiante),
   obtener: async (id) => normalizarEstudiante(await http(`/estudiantes/${id}`)),
+  guardar: async (datos) => normalizarEstudiante(await http('/estudiantes', post(datos))),
+  actualizar: async (id, cambios) =>
+    normalizarEstudiante(await http(`/estudiantes/${id}`, patch(cambios))),
 }
 
 export const registrosApi: RepositorioRegistros = {
@@ -89,7 +96,12 @@ export const bitacoraApi: RepositorioBitacora = {
 }
 
 export const intervencionesApi: RepositorioIntervenciones = {
+  listar: async (f) => (await http<object[]>(`/intervenciones${qs(f)}`)).map(normalizarIntervencion),
   listarPorAlerta: async (id) => (await http<object[]>(`/alertas/${id}/intervenciones`)).map(normalizarIntervencion),
   listarPorEstudiante: async (id) => (await http<object[]>(`/estudiantes/${id}/intervenciones`)).map(normalizarIntervencion),
-  guardar: async (i) => normalizarIntervencion(await http(`/alertas/${i.alertaId}/intervenciones`, post(i))),
+  obtener: async (id) => normalizarIntervencion(await http(`/intervenciones/${id}`)),
+  guardar: async (i) =>
+    normalizarIntervencion(await http(i.alertaId ? `/alertas/${i.alertaId}/intervenciones` : '/intervenciones', post(i))),
+  actualizar: async (id, cambios) =>
+    normalizarIntervencion(await http(`/intervenciones/${id}`, patch(cambios))),
 }

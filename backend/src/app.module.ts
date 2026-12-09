@@ -5,6 +5,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { FiltroErrores } from './compartido/infraestructura/filtro-errores';
 import { validarEntorno, type Entorno } from './configuracion/entorno';
 import { MotorModule } from './modulos/motor/motor.module';
+import { PrismaModule } from './modulos/prisma/prisma.module';
 import { SaludModule } from './modulos/salud/salud.module';
 
 /**
@@ -27,7 +28,7 @@ import { SaludModule } from './modulos/salud/salud.module';
 
     // Infraestructura transversal
     MotorModule, // MOTOR_RIESGO (05)
-    // PrismaModule,         // 03a — REPOSITORIO_* y SONDA_BASE_DATOS
+    PrismaModule, // 03a — REPOSITORIO_* y SONDA_BASE_DATOS
     // AuthModule,           // 03b — /api/auth, SERVICIO_HASH, SERVICIO_TOKEN, guards
 
     // Módulos de negocio (04)

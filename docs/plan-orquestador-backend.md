@@ -9,9 +9,9 @@
 | ---- | ----------------------------- | -------------------------------------------------------------------- |
 | 1    | `02-arquitecto-back`          | Entregado — `backend/src/compartido/**`                              |
 | 2    | `05-integracion-modulos-back` | Entregado — ensamble, `/api/salud`, `/api/reglas`, Swagger, Motor IA |
-| 2    | `03a-base-datos-back`         | Pendiente — puede empezar (puertos publicados)                       |
-| 3    | `03b-authenticacion-back`     | Bloqueada hasta 03a                                                  |
-| 3    | `04-crud-back`                | Bloqueada hasta 03a y 03b                                            |
+| 2    | `03a-base-datos-back`         | Entregado — `backend/prisma/**`, `modulos/prisma`, docker-compose    |
+| 3    | `03b-authenticacion-back`     | Puede empezar (repositorios de usuarios y sesiones listos)           |
+| 3    | `04-crud-back`                | Bloqueada hasta 03b                                                  |
 | 4    | `06-qa-back`                  | Al final                                                             |
 | 5    | `07-despliegue-back`          | Al final                                                             |
 
@@ -43,11 +43,26 @@ El integrador API del frontend (`08-integrador-api`) las resuelve en su mapeador
 | F2  | Login envía `{ correo, contrasena }`                 | Espera `{ correo, password }`                   | Integrador frontend                                                         |
 | F3  | Contraseña mínima de 8                               | Mínima de 6 (03b)                               | Decidir equipo — se dejó 6 como dice 03b                                    |
 | F4  | Rutas `/estudiantes/:id/registros`                   | `/estudiantes/:id/semanas/:semana` y `/simular` | Integrador frontend                                                         |
-| F5  | Estado de alerta `nueva / en_seguimiento / atendida` | `NUEVA / ATENDIDA` (03a)                        | 03a: agregar `EN_SEGUIMIENTO` o el frontend lo deriva de las intervenciones |
+| F5  | Estado de alerta `nueva / en_seguimiento / atendida` | `NUEVA / EN_SEGUIMIENTO / ATENDIDA`             | ✅ Resuelto por 03a: se agregó `EN_SEGUIMIENTO` (esquema y dominio)          |
 | F6  | Factor `promedioParcial`                             | Factor `promedio`                               | Integrador frontend                                                         |
 
-## 5. Para el agente 03a (pendientes del esquema)
-- Agregar `parcialesReprobados Int?` y `semanasSinEntregar Int?` a `RegistroSemanal` (D4).
-- Agregar `porcentajeGlobal Float`, `logicaJson Json` y `versionModelo String` a `Alerta` (D5).
-- Registrar `SONDA_BASE_DATOS` (un `SELECT 1`) para que `/api/salud` informe la base.
-- Mover `@prisma/client` y `prisma` del `package.json` raíz a `backend/package.json` (D7).
+## 5. Entrega del agente 03a
+
+- [x] `RegistroSemanal` con `parcialesReprobados Int?` y `semanasSinEntregar Int?` (D4).
+- [x] `Alerta` con `porcentajeGlobal`, `logicaJson` y `versionModelo` (D5).
+- [x] `SONDA_BASE_DATOS` registrada (`SELECT 1`): `/api/salud` responde `baseDatos: "ok"`.
+- [x] `@prisma/client` y `prisma` fuera del `package.json` del frontend y dentro de `backend/package.json` (D7).
+  Con eso también desapareció la vulnerabilidad alta del frontend (`npm audit`: 0).
+
+Decisiones propias de 03a:
+
+| #   | Tema                    | Decisión                                                                                                                         |
+| --- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | Prisma 7                | Generador `prisma-client` (salida `src/generated/prisma`, CJS), adaptador `@prisma/adapter-pg`, URL en `prisma.config.ts`        |
+| B2  | Restricciones extra     | CHECK en la migración: cuatrimestre 1–3, semana 1–6, porcentajes 0–100 o NULL                                                    |
+| B3  | Bitácora solo inserción | Un trigger bloquea UPDATE/DELETE; usuarios y estudiantes con historial no se borran (`onDelete: Restrict`): se desactivan        |
+| B4  | Hash de la semilla      | `bcryptjs` (compatible con bcrypt). 03b debe usar bcrypt/bcryptjs en `SERVICIO_HASH` para que las cuentas de la semilla entren   |
+| B5  | Errores de Prisma       | P2002 → `ErrorConflicto` con el campo y su mensaje exacto · P2025 → `ErrorNoEncontrado`                                          |
+| B6  | Paginación              | `page` ≥ 1; `limit` 10 por defecto y 100 como máximo                                                                             |
+| B7  | Semilla                 | 3 usuarios de la demo (`SEMILLA_PASSWORD`), 12 estudiantes del frontend + 9 casos límite (grupo `QA1`: 100/85/84/80/79/60/59/0 % y sin registros) |
+

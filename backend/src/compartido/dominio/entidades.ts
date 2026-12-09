@@ -6,7 +6,7 @@ import type { NivelRiesgo } from './reglas-porcentuales';
  * Los porcentajes son `number | null`: null = "Sin dato", nunca 0 %.
  */
 export type RolUsuario = 'TUTOR' | 'COORDINADOR';
-export type EstadoAlerta = 'NUEVA' | 'ATENDIDA';
+export type EstadoAlerta = 'NUEVA' | 'EN_SEGUIMIENTO' | 'ATENDIDA';
 export type TipoIntervencion = 'CONVERSACION' | 'CANALIZACION' | 'SEGUIMIENTO_TAREAS' | 'OTRO';
 export type EstadoIntervencion = 'PENDIENTE' | 'EN_SEGUIMIENTO' | 'CERRADA';
 

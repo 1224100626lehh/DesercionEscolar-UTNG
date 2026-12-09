@@ -22,7 +22,7 @@ El catálogo de componentes del sistema de diseño está en `/catalogo`.
 
 ## Cuentas de demostración (localStorage)
 
-La contraseña de prueba de las tres cuentas es **`Tutor2026!`**
+La contraseña de prueba de las tres cuentas es **`tutor2026`**
 (solo demo local; en la app nunca se muestra).
 
 | Correo | Rol | Qué ve |

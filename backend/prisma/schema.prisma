@@ -1,0 +1,193 @@
+// Esquema de la base de datos — agente 03a (Caso C).
+// Reglas: porcentajes opcionales (null = "Sin dato", nunca 0 %); sin columnas de origen
+// socioeconómico, bachillerato de procedencia ni distancia al campus (regla ética).
+// La URL de conexión vive en prisma.config.ts (Prisma 7).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RolUsuario {
+  TUTOR
+  COORDINADOR
+}
+
+enum NivelRiesgo {
+  FUERA_DE_RIESGO
+  RIESGO_MEDIO
+  RIESGO_ALTO
+}
+
+/// EN_SEGUIMIENTO resuelve la diferencia F5 con el frontend (nueva / en_seguimiento / atendida).
+enum EstadoAlerta {
+  NUEVA
+  EN_SEGUIMIENTO
+  ATENDIDA
+}
+
+enum TipoIntervencion {
+  CONVERSACION
+  CANALIZACION
+  SEGUIMIENTO_TAREAS
+  OTRO
+}
+
+enum EstadoIntervencion {
+  PENDIENTE
+  EN_SEGUIMIENTO
+  CERRADA
+}
+
+model Usuario {
+  id           String     @id @default(uuid()) @db.Uuid
+  nombre       String     @db.VarChar(80)
+  apellidos    String     @db.VarChar(120)
+  correo       String     @unique @db.VarChar(160)
+  passwordHash String     @map("password_hash")
+  rol          RolUsuario
+  activo       Boolean    @default(true)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  sesiones       Sesion[]
+  estudiantes    Estudiante[]
+  alertas        Alerta[]
+  intervenciones Intervencion[]
+  bitacora       BitacoraActividad[]
+
+  @@index([rol, activo])
+  @@map("usuarios")
+}
+
+model Sesion {
+  id        String   @id @default(uuid()) @db.Uuid
+  usuarioId String   @map("usuario_id") @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  expiraEn  DateTime @map("expira_en")
+  revocada  Boolean  @default(false)
+  creadaEn  DateTime @default(now()) @map("creada_en")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, revocada])
+  @@map("sesiones")
+}
+
+model Estudiante {
+  id                  String   @id @default(uuid()) @db.Uuid
+  tutorId             String   @map("tutor_id") @db.Uuid
+  nombres             String   @db.VarChar(80)
+  apellidos           String   @db.VarChar(120)
+  /// Inmutable: el repositorio no permite cambiarlo.
+  numeroControl       String   @unique @map("numero_control") @db.VarChar(20)
+  correoInstitucional String   @unique @map("correo_institucional") @db.VarChar(160)
+  /// 1 a 3 (lo valida el dominio y un CHECK en la migración).
+  cuatrimestre        Int      @db.SmallInt
+  grupo               String   @db.VarChar(20)
+  activo              Boolean  @default(true)
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  tutor          Usuario             @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  registros      RegistroSemanal[]
+  alertas        Alerta[]
+  intervenciones Intervencion[]
+  bitacora       BitacoraActividad[]
+
+  @@index([tutorId, activo])
+  @@map("estudiantes")
+}
+
+model RegistroSemanal {
+  id                  String       @id @default(uuid()) @db.Uuid
+  estudianteId        String       @map("estudiante_id") @db.Uuid
+  /// 1 a 6 (CHECK en la migración).
+  semana              Int          @db.SmallInt
+  asistenciaPct       Float?       @map("asistencia_pct")
+  entregasPct         Float?       @map("entregas_pct")
+  promedioPct         Float?       @map("promedio_pct")
+  /// Variables P y T de G ≡ (A ∧ P) ∨ T (decisión D4). Sin dato → la proposición es falsa.
+  parcialesReprobados Int?         @map("parciales_reprobados") @db.SmallInt
+  semanasSinEntregar  Int?         @map("semanas_sin_entregar") @db.SmallInt
+  porcentajeGlobal    Float?       @map("porcentaje_global")
+  nivelRiesgo         NivelRiesgo? @map("nivel_riesgo")
+  derechoEvaluacion   Boolean?     @map("derecho_evaluacion")
+  updatedAt           DateTime     @updatedAt @map("updated_at")
+
+  estudiante Estudiante @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
+
+  @@unique([estudianteId, semana])
+  @@map("registros_semanales")
+}
+
+model Alerta {
+  id                   String       @id @default(uuid()) @db.Uuid
+  estudianteId         String       @map("estudiante_id") @db.Uuid
+  tutorId              String       @map("tutor_id") @db.Uuid
+  semana               Int          @db.SmallInt
+  nivelRiesgo          NivelRiesgo  @map("nivel_riesgo")
+  /// Trazabilidad RF4 (decisión D5).
+  porcentajeGlobal     Float        @map("porcentaje_global")
+  factoresJson         Json         @map("factores_json")
+  logicaJson           Json         @map("logica_json")
+  versionModelo        String       @map("version_modelo") @db.VarChar(40)
+  sinDerechoEvaluacion Boolean      @map("sin_derecho_evaluacion")
+  estado               EstadoAlerta @default(NUEVA)
+  createdAt            DateTime     @default(now()) @map("created_at")
+
+  estudiante     Estudiante     @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
+  tutor          Usuario        @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  intervenciones Intervencion[]
+
+  @@index([tutorId, estado])
+  @@index([estudianteId, semana])
+  @@map("alertas")
+}
+
+model Intervencion {
+  id           String             @id @default(uuid()) @db.Uuid
+  estudianteId String             @map("estudiante_id") @db.Uuid
+  tutorId      String             @map("tutor_id") @db.Uuid
+  alertaId     String?            @map("alerta_id") @db.Uuid
+  tipo         TipoIntervencion
+  fecha        DateTime
+  nota         String             @db.Text
+  estado       EstadoIntervencion @default(PENDIENTE)
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
+
+  estudiante Estudiante @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
+  tutor      Usuario    @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  alerta     Alerta?    @relation(fields: [alertaId], references: [id], onDelete: SetNull)
+
+  @@index([tutorId, estado])
+  @@index([estudianteId])
+  @@map("intervenciones")
+}
+
+/// RF4 — solo inserción (un trigger en la migración bloquea UPDATE y DELETE).
+/// Usuarios y estudiantes con historial no se borran: se desactivan (activo = false).
+model BitacoraActividad {
+  id             String   @id @default(uuid()) @db.Uuid
+  usuarioId      String?  @map("usuario_id") @db.Uuid
+  estudianteId   String?  @map("estudiante_id") @db.Uuid
+  accion         String   @db.VarChar(60)
+  detalleJson    Json?    @map("detalle_json")
+  umbralAplicado Float?   @map("umbral_aplicado")
+  versionModelo  String?  @map("version_modelo") @db.VarChar(40)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  usuario    Usuario?    @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  estudiante Estudiante? @relation(fields: [estudianteId], references: [id], onDelete: Restrict)
+
+  @@index([usuarioId, createdAt])
+  @@index([estudianteId, createdAt])
+  @@index([accion])
+  @@map("bitacora_actividad")
+}

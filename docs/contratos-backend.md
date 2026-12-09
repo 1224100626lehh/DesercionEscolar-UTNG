@@ -21,9 +21,12 @@ backend/
 │   └── modulos/
 │       ├── motor/                  (05) Motor IA → MOTOR_RIESGO
 │       ├── salud/                  (05) /api/salud, /api/reglas
-│       ├── prisma/                 (03a) pendiente
+│       ├── prisma/                 (03a) PrismaServicio, repositorios, sonda
 │       ├── auth/                   (03b) pendiente
 │       └── estudiantes, alertas, intervenciones, tutores, bitacora/  (04) pendientes
+├── prisma/                         (03a) schema.prisma, migrations/, seed.ts
+├── prisma.config.ts                (03a) esquema, migraciones, semilla y DATABASE_URL
+├── docker-compose.yml              (03a) PostgreSQL 17 local
 ├── .env.example
 └── package.json
 ```
@@ -32,17 +35,17 @@ backend/
 
 | Token                        | Puerto                      | Lo implementa     | Operaciones                                                                       |
 | ---------------------------- | --------------------------- | ----------------- | --------------------------------------------------------------------------------- |
-| `REPOSITORIO_USUARIOS`       | `RepositorioUsuarios`       | 03a               | `buscarPorCorreo`, `obtener`, `listar`, `crear`, `actualizar`                     |
-| `REPOSITORIO_SESIONES`       | `RepositorioSesiones`       | 03a               | `crear`, `buscarVigente`, `revocar`                                               |
-| `REPOSITORIO_ESTUDIANTES`    | `RepositorioEstudiantes`    | 03a               | `obtener`, `listar`, `existeNumeroControl`, `existeCorreo`, `crear`, `actualizar` |
-| `REPOSITORIO_REGISTROS`      | `RepositorioRegistros`      | 03a               | `listarPorEstudiante`, `guardar` (upsert por semana)                              |
-| `REPOSITORIO_ALERTAS`        | `RepositorioAlertas`        | 03a               | `obtener`, `listar`, `crear`, `cambiarEstado`                                     |
-| `REPOSITORIO_INTERVENCIONES` | `RepositorioIntervenciones` | 03a               | `obtener`, `listar`, `crear`, `actualizar`                                        |
-| `REPOSITORIO_BITACORA`       | `RepositorioBitacora`       | 03a               | `registrar` (solo inserción), `listar`                                            |
+| `REPOSITORIO_USUARIOS`       | `RepositorioUsuarios`       | **03a (listo)**   | `buscarPorCorreo`, `obtener`, `listar`, `crear`, `actualizar`                     |
+| `REPOSITORIO_SESIONES`       | `RepositorioSesiones`       | **03a (listo)**   | `crear`, `buscarVigente`, `revocar`                                               |
+| `REPOSITORIO_ESTUDIANTES`    | `RepositorioEstudiantes`    | **03a (listo)**   | `obtener`, `listar`, `existeNumeroControl`, `existeCorreo`, `crear`, `actualizar` |
+| `REPOSITORIO_REGISTROS`      | `RepositorioRegistros`      | **03a (listo)**   | `listarPorEstudiante`, `guardar` (upsert por semana)                              |
+| `REPOSITORIO_ALERTAS`        | `RepositorioAlertas`        | **03a (listo)**   | `obtener`, `listar`, `crear`, `cambiarEstado`                                     |
+| `REPOSITORIO_INTERVENCIONES` | `RepositorioIntervenciones` | **03a (listo)**   | `obtener`, `listar`, `crear`, `actualizar`                                        |
+| `REPOSITORIO_BITACORA`       | `RepositorioBitacora`       | **03a (listo)**   | `registrar` (solo inserción), `listar`                                            |
 | `MOTOR_RIESGO`               | `MotorRiesgo`               | **05 (listo)**    | `evaluar(entrada) → ResultadoRiesgo`                                              |
 | `SERVICIO_HASH`              | `ServicioHash`              | 03b               | `cifrar`, `comparar`                                                              |
 | `SERVICIO_TOKEN`             | `ServicioToken`             | 03b               | `firmar`, `verificar`                                                             |
-| `SONDA_BASE_DATOS`           | `SondaBaseDatos`            | 03a               | `verificar`                                                                       |
+| `SONDA_BASE_DATOS`           | `SondaBaseDatos`            | **03a (listo)**   | `verificar`                                                                       |
 | `RELOJ`                      | `Reloj`                     | quien lo necesite | `ahora`                                                                           |
 
 Todos los listados devuelven `Pagina<T> = { items, total, page, totalPages }`.
@@ -115,6 +118,6 @@ Los mensajes son exactamente los de las tablas de `03b-authenticacion-back.md` y
 | ConfigModule, ThrottlerModule                                | Listo                                         |
 | MotorModule (05)                                             | Listo                                         |
 | SaludModule (05)                                             | Listo                                         |
-| PrismaModule (03a)                                           | Pendiente: línea comentada en `app.module.ts` |
+| PrismaModule (03a)                                           | Listo                                         |
 | AuthModule + JwtAuthGuard + RolesGuard (03b)                 | Pendiente: líneas comentadas                  |
 | Estudiantes, Alertas, Intervenciones, Tutores, Bitácora (04) | Pendiente: líneas comentadas                  |
